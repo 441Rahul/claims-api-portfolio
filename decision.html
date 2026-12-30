@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>One sprint, two bets | Claims</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f2eb;color:#142f32;font:17px/1.5 system-ui}main{max-width:970px;margin:auto;padding:5vw 24px}header,nav,label{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}header,small{font:bold 12px/1.5 monospace;letter-spacing:1px;text-transform:uppercase}h1{font:normal clamp(42px,7vw,78px)/1.08 Georgia;margin:32px 0 12px;letter-spacing:-2px}h2{font:normal 32px Georgia;margin:12px 0}p{max-width:730px}button{cursor:pointer;border:1px solid #42635c;border-radius:30px;padding:10px 16px;font:inherit;color:inherit;background:transparent}button:hover,button[aria-pressed=true]{background:#153e39;color:white}nav{justify-content:flex-start;margin:25px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}section{padding:26px;border-radius:18px;background:white}aside{padding:26px;background:#123b38;color:white;border-radius:18px}input{width:100%;accent-color:#007461;margin:12px 0 24px}output{font-weight:bold}i{display:block;height:12px;border-radius:6px;background:#94e6bd;margin:8px 0 20px}#b{background:#ffbb85}#gap{color:#c2eddd}details{margin:24px 0}summary{cursor:pointer;font-weight:bold}a{color:inherit}@media(max-width:700px){.grid{grid-template-columns:1fr}section,aside{padding:18px}}
+</style><main>
+<header><span>Claims / Product decisions &nbsp; 01</span><span>Synthetic case · 30 Dec 2026</span></header>
+<h1>One sprint, two bets.</h1>
+<p>A partner times out after submitting a claim. Another customer calls to ask where their claim stands. With one squad available, should we prevent repeat registrations or improve status visibility?</p>
+<nav aria-label="Scenarios"><button>Base case</button><button>Partner outage</button><button>Call surge</button></nav>
+<div class="grid"><section><small>Monthly workload</small><h2>Change the assumptions</h2>
+<label for="n">New claims <output id="nv"></output></label><input id="n" type="range" min="1000" max="100000" step="1000" value="20000">
+<label for="d">Duplicate records per 100 claims <output id="dv"></output></label><input id="d" type="range" min="0" max="10" step=".1" value="2">
+<label for="s">Status calls per 100 claims <output id="sv"></output></label><input id="s" type="range" min="0" max="50" value="12">
+<small>Goal · free up operations time</small></section>
+<aside aria-live="polite"><small>Recommended pilot</small><h2 id="pick"></h2>
+Retry protection · <strong id="av"></strong><i id="a"></i>
+Status updates · <strong id="bv"></strong><i id="b"></i>
+<p id="gap"></p><p id="threshold"></p></aside></div>
+<details open><summary>How the decision works</summary><p>Assume equal delivery effort and independent workloads. Retry protection prevents 80% of duplicates at 30 minutes each. Better status updates avoid 40% of calls at 5 minutes each. Multiply monthly events by the avoidable share and minutes per event, then divide by 60. Compare unrounded hours. Bars scale to the larger result.</p><p>These are illustrative capacity estimates. They exclude operating costs, cash savings and harm to claimants. If a duplicate can trigger an incorrect payment, contain that risk immediately regardless of the ranking.</p></details>
+<details><summary>What would you test before rollout?</summary><p>Replay lost responses in a sandbox. A partner retry with the same key and payload must return the original claim ID. A changed payload must raise a conflict. Stop if a distinct claim is suppressed.</p><p>For status updates, test with one partner against a comparable group. Track calls per 100 claims over four weeks and audit stale statuses. Stop if a customer sees another claimant’s data. Replace assumptions with measured rates before expanding.</p></details>
+<a href="PRD.md">Product brief</a> · <a href="openapi-claims.yaml">API contract</a></main>
+<script>
+const el=id=>document.getElementById(id), inputs=[...document.querySelectorAll('input')],buttons=[...document.querySelectorAll('button')],cases=[[20000,2,12],[20000,6,12],[20000,2,36]];
+function draw(){
+const [n,d,s]=inputs.map(x=>+x.value),A=Math.round(d*10)*12,B=s*10,m=Math.max(A,B,1);
+inputs.forEach(x=>el(x.id+'v').textContent=(+x.value).toLocaleString('en-IN'));
+buttons.forEach((x,i)=>x.setAttribute('aria-pressed',cases[i].every((v,j)=>v===+inputs[j].value)));
+const hours=u=>(n*u/30000).toFixed(1)+' h/month';
+el('pick').textContent=A===B?'Tie · validate effort':A>B?'Retry protection':'Status updates';
+el('av').textContent=hours(A);el('bv').textContent=hours(B);
+el('a').style.width=100*A/m+'%';el('b').style.width=100*B/m+'%';
+el('gap').textContent='Capacity difference · '+hours(Math.abs(A-B));
+el('threshold').textContent='Status updates win above '+(A/10).toFixed(1)+' calls per 100 claims at this duplicate rate.'}
+inputs.forEach(x=>x.oninput=draw);buttons.forEach((x,i)=>x.onclick=()=>{inputs.forEach((y,j)=>y.value=cases[i][j]);draw()});draw()
+</script></html>
